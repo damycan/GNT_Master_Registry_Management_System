@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Genesis Net Technologies — Developer Licensing Portal</title>
+  <style>
+    :root {
+      --bg-dark: #071324;
+      --panel-dark: #0a192f;
+      --card-light: #f1f5f9;
+      --ink-light: #f8fafc;
+      --ink-dark: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --blue: #0b57d0;
+      --green: #167c5c;
+      --red: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg-dark);
+      color: var(--ink-light);
+      min-height: 100vh;
+    }
+    header {
+      background: #050e1c;
+      border-bottom: 1px solid #1e3352;
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand-title { margin: 0; font-size: 1.25rem; font-weight: 800; }
+    .brand-sub { font-size: 0.85rem; color: #94a3b8; margin-top: 2px; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 20px 16px 40px; }
+    .auth-card, .light-card {
+      background: var(--card-light);
+      color: var(--ink-dark);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .auth-card { max-width: 460px; margin: 36px auto; }
+    .workspace { display: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; color: #1e293b; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink-dark);
+      font-size: 0.92rem;
+    }
+    .btn {
+      border: 0;
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-blue { background: var(--blue); color: #ffffff; }
+    .btn-green { background: var(--green); color: #ffffff; }
+    .btn-red { background: var(--red); color: #ffffff; }
+    .btn-light { background: #ffffff; color: var(--ink-dark); border: 1px solid var(--border); }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: #ffffff; border-radius: 8px; overflow: hidden; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
+    th { background: #e2e8f0; color: #0f172a; font-weight: 700; }
+    .mono { font-family: Consolas, monospace; font-size: 0.8rem; word-break: break-all; }
+    .status-msg { margin-top: 10px; font-weight: 700; font-size: 0.9rem; color: #0f172a; }
+    footer { text-align: center; font-size: 0.82rem; color: #94a3b8; padding: 12px 16px 28px; }
+    footer a { color: #60a5fa; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 class="brand-title">Genesis Net Technologies — Developer Licensing Portal</h1>
+      <div class="brand-sub">Inventing Tomorrow, Today • Multi-Tenant Registry & SaaS Provisioning</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span id="devPrefixBadge" class="badge">Prefix: GNT</span>
+      <button type="button" id="btnDevLogout" class="btn btn-red" style="display:none;">Lock Portal</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="devAuthCard" class="auth-card">
+      <h2 style="margin-top:0;">Developer Authentication</h2>
+      <p style="font-size:0.88rem; color:var(--muted);">
+        Sign in with your Master Registry developer access code to provision client spreadsheets, issue license keys, and manage expiry alerts.
+      </p>
+      <div class="field">
+        <label for="devAccessCodeInput">Developer Access Code</label>
+        <input type="password" id="devAccessCodeInput" placeholder="Enter developer access code" autocomplete="current-password" />
+      </div>
+      <button type="button" id="btnDevLogin" class="btn btn-blue" style="width:100%;">Unlock Developer Portal</button>
+      <div id="devAuthStatus" class="status-msg" role="status"></div>
+    </section>
+
+    <div id="devWorkspace" class="workspace">
+      <section class="light-card">
+        <h2 style="margin-top:0;">Developer Settings (DevSettings)</h2>
+        <form id="devSettingsForm">
+          <div class="grid">
+            <div class="field">
+              <label for="devPrefixInput">License Prefix</label>
+              <input type="text" id="devPrefixInput" placeholder="GNT" required />
+            </div>
+            <div class="field">
+              <label for="devConsultInput">Consultation / Support Link</label>
+              <input type="url" id="devConsultInput" required />
+            </div>
+            <div class="field">
+              <label for="devNewCodeInput">New Developer Access Code (optional, 4+ chars)</label>
+              <input type="password" id="devNewCodeInput" minlength="4" placeholder="Leave blank to keep current" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-blue">Save Developer Settings</button>
+          <div id="devSettingsStatus" class="status-msg" role="status"></div>
+        </form>
+      </section>
+
+      <section class="light-card">
+        <h2 style="margin-top:0;">Register New Client Organization</h2>
+        <form id="registerClientForm">
+          <div class="grid">
+            <div class="field">
+              <label for="clientNameInput">Client / Organization Name</label>
+              <input type="text" id="clientNameInput" placeholder="e.g. Harvan International Institute" required />
+            </div>
+            <div class="field">
+              <label for="clientEmailInput">Client Contact Email</label>
+              <input type="email" id="clientEmailInput" placeholder="admin@organization.org" required />
+            </div>
+            <div class="field">
+              <label for="clientExpiryInput">License Expiry Date (YYYY-MM-DD)</label>
+              <input type="date" id="clientExpiryInput" />
+            </div>
+          </div>
+          <button type="submit" id="btnRegisterClient" class="btn btn-green">Generate License & Provision Sheet</button>
+          <div id="registerClientStatus" class="status-msg" role="status"></div>
+        </form>
+      </section>
+
+      <section class="light-card">
+        <div class="toolbar">
+          <h2 style="margin:0;">Registered Clients & Licenses</h2>
+          <button type="button" id="btnRefreshClients" class="btn btn-light">Refresh Registry</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Client ID</th>
+                <th>Organization</th>
+                <th>Email</th>
+                <th>License Key</th>
+                <th>Client Sheet ID</th>
+                <th>Status</th>
+                <th>Expiry Date</th>
+                <th>Alert</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="clientsTableBody">
+              <tr><td colspan="9" style="color:var(--muted);">No clients loaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="registryStatus" class="status-msg" role="status"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    Powered by: Genesis Net Technologies • Inventing Tomorrow, Today • Support: +256 746 803012 / +256 789 428752 •
+    © 2026 Genesis Net Technologies • All rights reserved,
+    <a id="devConsultationLink" href="https://wa.me/256746803012?text=Hello%20Genesis%20Net%20Technologies%2C%20I%20would%20like%20a%20system%20consultation." target="_blank" rel="noopener">
+      System Consultation & Contact Form
+    </a>
+  </footer>
+
+  <script>
+    const APPS_SCRIPT_EXEC_URL = "https://script.google.com/macros/s/AKfycbzRcoN3ZxU6y6e-G04RtXmwi-OQvH6oCuDfVdu-cYkwlVw0Ch4z2ICvI6ShCNdG3yIESw/exec";
+
+    const devState = {
+      token: '',
+      licensePrefix: 'GNT',
+      consultationUrl: '',
+      clients: []
+    };
+
+    function callDevBackend(action, payload) {
+      return new Promise((resolve, reject) => {
+        if (window.google && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler((err) => reject(new Error((err && err.message) || 'Backend error')))
+            .handleClientRequest({ action, payload });
+          return;
+        }
+        if (!APPS_SCRIPT_EXEC_URL) {
+          reject(new Error('APPS_SCRIPT_EXEC_URL is not configured for external hosting.'));
+          return;
+        }
+        fetch(APPS_SCRIPT_EXEC_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, payload })
+        })
+          .then((r) => r.json())
+          .then(resolve)
+          .catch(reject);
+      });
+    }
+
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"');
+    }
+
+    function renderClientsTable() {
+      const tbody = document.getElementById('clientsTableBody');
+      if (!devState.clients.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:var(--muted);">No clients registered yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = devState.clients
+        .map((c, idx) => {
+          const key = esc(c.licenseKey);
+          const status = String(c.status || 'Active');
+          return (
+            '<tr>' +
+            '<td class="mono">' + esc(c.clientId) + '</td>' +
+            '<td><strong>' + esc(c.clientName) + '</strong></td>' +
+            '<td>' + esc(c.clientEmail) + '</td>' +
+            '<td class="mono">' + key + '</td>' +
+            '<td class="mono">' + esc(c.clientSheetId) + '</td>' +
+            '<td>' +
+              '<select id="status_' + idx + '">' +
+                '<option value="Active"' + (status === 'Active' ? ' selected' : '') + '>Active</option>' +
+                '<option value="Suspended"' + (status === 'Suspended' ? ' selected' : '') + '>Suspended</option>' +
+                '<option value="Expired"' + (status === 'Expired' ? ' selected' : '') + '>Expired</option>' +
+              '</select>' +
+            '</td>' +
+            '<td><input type="date" id="expiry_' + idx + '" value="' + esc(c.expiryDate || '') + '" /></td>' +
+            '<td>' +
+              '<label style="display:inline-flex;align-items:center;gap:4px;margin:0 0 4px;">' +
+                '<input type="checkbox" id="alertActive_' + idx + '" style="width:auto;" ' + (c.expiryAlertActive ? 'checked' : '') + ' /> Active' +
+              '</label>' +
+              '<input type="text" id="alertMsg_' + idx + '" value="' + esc(c.expiryAlertMessage || '') + '" placeholder="Expiry warning text" />' +
+            '</td>' +
+            '<td><button type="button" class="btn btn-blue" onclick="saveClientRow(' + idx + ')">Save</button></td>' +
+            '</tr>'
+          );
+        })
+        .join('');
+    }
+
+    async function loadClientsRegistry() {
+      const statusEl = document.getElementById('registryStatus');
+      statusEl.textContent = 'Loading registry...';
+      const res = await callDevBackend('listClients', { sessionToken: devState.token });
+      if (!res || !res.ok) {
+        statusEl.textContent = (res && res.error) || 'Failed to load clients.';
+        return;
+      }
+      devState.clients = (res.data && res.data.clients) || [];
+      renderClientsTable();
+      statusEl.textContent = 'Loaded ' + devState.clients.length + ' client(s).';
+    }
+
+    window.saveClientRow = async function (idx) {
+      const client = devState.clients[idx];
+      if (!client) return;
+      const statusEl = document.getElementById('registryStatus');
+      const status = document.getElementById('status_' + idx).value;
+      const expiryDate = document.getElementById('expiry_' + idx).value;
+      const expiryAlertActive = document.getElementById('alertActive_' + idx).checked;
+      const expiryAlertMessage = document.getElementById('alertMsg_' + idx).value.trim();
+
+      statusEl.textContent = 'Saving updates for ' + client.clientName + '...';
+      const res = await callDevBackend('updateClientLicense', {
+        sessionToken: devState.token,
+        licenseKey: client.licenseKey,
+        status,
+        expiryDate,
+        expiryAlertActive,
+        expiryAlertMessage
+      });
+      if (!res || !res.ok) {
+        statusEl.textContent = (res && res.error) || 'Update failed.';
+        return;
+      }
+      statusEl.textContent = 'Updated license for ' + client.clientName + '.';
+      await loadClientsRegistry();
+    };
+
+    document.getElementById('btnDevLogin').addEventListener('click', async () => {
+      const btn = document.getElementById('btnDevLogin');
+      const statusEl = document.getElementById('devAuthStatus');
+      const devCode = document.getElementById('devAccessCodeInput').value;
+      btn.disabled = true;
+      statusEl.textContent = 'Verifying...';
+      try {
+        const res = await callDevBackend('devLogin', { devCode });
+        document.getElementById('devAccessCodeInput').value = '';
+        if (!res || !res.ok) {
+          statusEl.textContent = (res && res.error) || 'Authentication failed.';
+          return;
+        }
+        devState.token = res.data.token;
+        devState.licensePrefix = res.data.licensePrefix || 'GNT';
+        devState.consultationUrl = res.data.consultationUrl || '';
+        document.getElementById('devPrefixBadge').textContent = 'Prefix: ' + devState.licensePrefix;
+        document.getElementById('devPrefixInput').value = devState.licensePrefix;
+        document.getElementById('devConsultInput').value = devState.consultationUrl;
+        if (devState.consultationUrl) {
+          document.getElementById('devConsultationLink').href = devState.consultationUrl;
+        }
+        document.getElementById('devAuthCard').style.display = 'none';
+        document.getElementById('devWorkspace').style.display = 'block';
+        document.getElementById('btnDevLogout').style.display = 'inline-block';
+        await loadClientsRegistry();
+      } catch (err) {
+        statusEl.textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btnDevLogout').addEventListener('click', () => {
+      devState.token = '';
+      document.getElementById('devWorkspace').style.display = 'none';
+      document.getElementById('btnDevLogout').style.display = 'none';
+      document.getElementById('devAuthCard').style.display = 'block';
+      document.getElementById('devAuthStatus').textContent = 'Portal locked.';
+    });
+
+    document.getElementById('devSettingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('devSettingsStatus');
+      const licensePrefix = document.getElementById('devPrefixInput').value.trim();
+      const consultationUrl = document.getElementById('devConsultInput').value.trim();
+      const newDevCode = document.getElementById('devNewCodeInput').value;
+      const res = await callDevBackend('saveDevSettings', {
+        sessionToken: devState.token,
+        licensePrefix,
+        consultationUrl,
+        newDevCode
+      });
+      document.getElementById('devNewCodeInput').value = '';
+      if (res && res.ok) {
+        devState.licensePrefix = res.data.licensePrefix;
+        devState.consultationUrl = res.data.consultationUrl;
+        document.getElementById('devPrefixBadge').textContent = 'Prefix: ' + devState.licensePrefix;
+        document.getElementById('devConsultationLink').href = devState.consultationUrl;
+        statusEl.textContent = 'Developer settings saved.';
+      } else {
+        statusEl.textContent = (res && res.error) || 'Failed to save settings.';
+      }
+    });
+
+    document.getElementById('registerClientForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnRegisterClient');
+      const statusEl = document.getElementById('registerClientStatus');
+      btn.disabled = true;
+      statusEl.textContent = 'Provisioning client spreadsheet and license...';
+      try {
+        const res = await callDevBackend('registerClient', {
+          sessionToken: devState.token,
+          clientName: document.getElementById('clientNameInput').value.trim(),
+          clientEmail: document.getElementById('clientEmailInput').value.trim(),
+          expiryDate: document.getElementById('clientExpiryInput').value
+        });
+        if (!res || !res.ok) {
+          statusEl.textContent = (res && res.error) || 'Registration failed.';
+          return;
+        }
+        statusEl.textContent =
+          'Registered ' + res.data.clientName + ' — License Key: ' + res.data.licenseKey;
+        document.getElementById('clientNameInput').value = '';
+        document.getElementById('clientEmailInput').value = '';
+        document.getElementById('clientExpiryInput').value = '';
+        await loadClientsRegistry();
+      } catch (err) {
+        statusEl.textContent = 'Error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btnRefreshClients').addEventListener('click', loadClientsRegistry);
+  </script>
+</body>
+</html>
