@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Genesis Net Technologies — Staff Attendance & Payroll</title>
+  <style>
+    :root {
+      --bg-dark: #071324;
+      --card-light: #e5e7eb;
+      --card-white: #f8fafc;
+      --ink-light: #f8fafc;
+      --ink-dark: #0f172a;
+      --muted-dark: #475569;
+      --muted-light: #94a3b8;
+      --border-dark: #1e3352;
+      --border-light: #cbd5e1;
+      --blue: #0b57d0;
+      --green-btn: #167c5c;
+      --danger-btn: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg-dark) center / cover no-repeat fixed;
+      color: var(--ink-light);
+      min-height: 100vh;
+    }
+    body.has-bg::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 14, 28, 0.72);
+      pointer-events: none;
+      z-index: 0;
+    }
+    header, main, footer, .modal-backdrop { position: relative; z-index: 1; }
+    .modal-backdrop { position: fixed; z-index: 50; }
+    .topbar {
+      background: #050e1c;
+      border-bottom: 1px solid var(--border-dark);
+      padding: 12px 20px;
+      display: grid;
+      grid-template-columns: 150px 1fr auto;
+      align-items: center;
+      gap: 12px;
+    }
+    .clock-side { font-size: 0.9rem; color: #cbd5e1; }
+    .org-center { text-align: center; }
+    .org-title { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: 0.03em; }
+    .org-sub { font-size: 0.85rem; color: var(--muted-light); margin-top: 2px; }
+    .top-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .link-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #cbd5e1;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .link-btn:hover { color: #ffffff; border-color: #334155; }
+    .link-btn.active-role { background: #1d4ed8; color: #ffffff; }
+    .link-btn.danger-link { background: #7f1d1d; color: #fecaca; }
+
+    .container { max-width: 1180px; margin: 0 auto; padding: 14px 16px 36px; }
+    .wod-banner {
+      background: #0a192f;
+      border: 1px solid var(--border-dark);
+      border-radius: 8px;
+      padding: 12px 16px;
+      text-align: center;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 14px;
+    }
+    .alert-bar {
+      display: none;
+      background: #451a03;
+      border: 1px solid #d97706;
+      color: #fde68a;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+    .license-row { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+    .license-input {
+      flex: 1;
+      background: #0b192d;
+      border: 1px solid #1e3352;
+      color: #f8fafc;
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    .btn {
+      border: 0;
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-blue { background: var(--blue); color: #ffffff; }
+    .btn-green { background: var(--green-btn); color: #ffffff; }
+    .btn-danger { background: var(--danger-btn); color: #ffffff; }
+    .btn-dark { background: #0f172a; color: #ffffff; border: 1px solid #334155; }
+    .btn-light { background: #ffffff; color: var(--ink-dark); border: 1px solid var(--border-light); }
+
+    .register-card, .console-card {
+      background: var(--card-light);
+      color: var(--ink-dark);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .console-card { display: none; }
+    .search-box {
+      width: 100%;
+      background: var(--card-white);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      color: var(--ink-dark);
+    }
+    .cam-note { margin: 10px 0 12px; font-size: 0.85rem; color: var(--muted-dark); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid #d1d5db; text-align: left; vertical-align: middle; }
+    th { color: #334155; font-weight: 700; }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .pill-in { background: #dcfce7; color: #166534; }
+    .pill-out { background: #fee2e2; color: #991b1b; }
+
+    .session-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #cbd5e1;
+      margin-bottom: 14px;
+    }
+    .subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .subtab-btn {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .subtab-btn.active { background: #1d4ed8; color: #ffffff; border-color: #1d4ed8; }
+    .subpanel { display: none; }
+    .subpanel.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; color: #1e293b; }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.92rem;
+    }
+    .danger-zone {
+      margin-top: 18px;
+      border: 1px solid #fca5a5;
+      background: #fef2f2;
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .snap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 12px; }
+    .snap-box { border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; overflow: hidden; }
+    .snap-box img { width: 100%; height: 135px; object-fit: cover; display: block; background: #e2e8f0; }
+    .snap-info { padding: 8px; font-size: 0.8rem; color: #1e293b; }
+    .status-line { margin-top: 10px; font-weight: 700; font-size: 0.9rem; color: #0f172a; }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card { width: 100%; max-width: 420px; background: #ffffff; color: #0f172a; border-radius: 10px; padding: 20px; }
+    footer { text-align: center; font-size: 0.82rem; color: #94a3b8; padding: 14px 10px 24px; }
+    footer a { color: #60a5fa; text-decoration: underline; }
+    .hidden-media { display: none; }
+    @media print {
+      .license-row, .subtabs, .btn, .link-btn { display: none !important; }
+      body { background: #ffffff; color: #000000; }
+      body.has-bg::before { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div id="leftClock" class="clock-side"></div>
+    <div class="org-center">
+      <h1 id="headerOrgName" class="org-title">Attendance Register</h1>
+      <div id="headerDateSub" class="org-sub"></div>
+    </div>
+    <div class="top-actions">
+      <span id="rightClock" class="clock-side"></span>
+      <button type="button" id="btnFullScreen" class="link-btn">Full Screen</button>
+      <button type="button" id="btnOpenAdminLogin" class="link-btn">Admin Login</button>
+      <button type="button" id="btnOpenItLogin" class="link-btn">IT Login</button>
+      <button type="button" id="btnLockSession" class="link-btn danger-link" style="display:none;">Lock Session</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="wodBanner" class="wod-banner">Word of the Day: "Welcome to work. Please sign in on time."</div>
+    <div id="expiryAlertBar" class="alert-bar" role="alert"></div>
+
+    <div class="license-row">
+      <input type="text" id="licenseKeyInput" class="license-input" placeholder="Enter Organization License Key (e.g. GNT-XXXX-XXXX)" autocomplete="off" />
+      <button type="button" id="btnLoadRegister" class="btn btn-blue">Load Register</button>
+    </div>
+
+    <section id="registerSection" class="register-card">
+      <input type="text" id="staffSearchInput" class="search-box" placeholder="Search your name or department (Admin, IT, HR, etc.)" />
+      <div id="cameraStatusLine" class="cam-note">Camera: Controlled via IT System Settings / Sheet</div>
+      <div id="lanStatusLine" class="cam-note">Network: Open access</div>
+      <div id="kioskNotice" class="status-line" role="status"></div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Staff Name</th>
+              <th>Department</th>
+              <th>State</th>
+              <th>Sign In</th>
+              <th>Sign Out</th>
+            </tr>
+          </thead>
+          <tbody id="registerTableBody">
+            <tr><td colspan="5" style="color:#64748b;">Enter your Organization License Key above and click Load Register.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="loggedInConsole" class="console-card">
+      <div class="session-bar">
+        <div>
+          <div id="sessionUserLabel" style="font-weight:800; font-size:1rem;"></div>
+          <div style="font-size:0.82rem; color:#475569;">Session active (auto-locks after 10m idle) • Build: 2026-12-19-KDS</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnOpenChangePass" class="btn btn-light">Change My Password</button>
+          <button type="button" id="btnPrintReport" class="btn btn-light">Print Report</button>
+          <button type="button" id="btnRefreshConsole" class="btn btn-light">Refresh Data</button>
+        </div>
+      </div>
+
+      <div class="subtabs">
+        <button type="button" class="subtab-btn active" data-subtab="tabDaily">Daily & Absentees</button>
+        <button type="button" class="subtab-btn" data-subtab="tabStaffEnroll" data-role="ADMIN">Staff Enrollment</button>
+        <button type="button" class="subtab-btn" data-subtab="tabItAuth" data-role="IT">IT PIN & Fingerprint Control</button>
+        <button type="button" class="subtab-btn" data-subtab="tabPayroll" data-role="ADMIN">Payroll & Excel (.xlsx)</button>
+        <button type="button" class="subtab-btn" data-subtab="tabOverride" data-role="ADMIN">Attendance Override</button>
+        <button type="button" class="subtab-btn" data-subtab="tabWord" data-role="ADMIN">Word of the Day</button>
+        <button type="button" class="subtab-btn" data-subtab="tabRights" data-role="ADMIN">IT & Access Rights</button>
+        <button type="button" class="subtab-btn" data-subtab="tabItSettings" data-role="IT">IT System Settings</button>
+        <button type="button" class="subtab-btn" data-subtab="tabSnapshots">Snapshots & Sheet View</button>
+      </div>
+
+      <div id="tabDaily" class="subpanel active">
+        <h3 id="todayAttendanceHeading">Today's Attendance</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Staff ID</th><th>Name</th><th>Department</th><th>Sign In</th><th>Sign Out</th><th>Status</th></tr>
+            </thead>
+            <tbody id="todayAttendanceBody"><tr><td colspan="6">No sign-ins yet today.</td></tr></tbody>
+          </table>
+        </div>
+        <h3 style="margin-top:20px;">Absentees Today</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Staff ID</th><th>Name</th><th>Department</th></tr></thead>
+            <tbody id="absenteesBody"><tr><td colspan="3">No absentees listed.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tabStaffEnroll" class="subpanel">
+        <h3>Register / Update Staff Member</h3>
+        <form id="staffEnrollForm">
+          <div class="grid-2">
+            <div class="field"><label for="stfId">Staff ID</label><input type="text" id="stfId" placeholder="STF-002" required /></div>
+            <div class="field"><label for="stfName">Full Name</label><input type="text" id="stfName" placeholder="Full Name" required /></div>
+            <div class="field"><label for="stfDept">Department</label><input type="text" id="stfDept" placeholder="Admin / IT / HR" required /></div>
+            <div class="field"><label for="stfPin">Staff PIN (4-10 chars, leave blank when editing)</label><input type="password" id="stfPin" minlength="4" maxlength="10" /></div>
+            <div class="field"><label for="stfRate">Hourly Rate (UGX)</label><input type="number" id="stfRate" min="0" value="5000" required /></div>
+            <div class="field"><label for="stfCardUid">Card / RFID UID</label><input type="text" id="stfCardUid" placeholder="Optional UID" /></div>
+            <div class="field"><label for="stfFpId">Fingerprint Template / Biometric ID</label><input type="text" id="stfFpId" placeholder="Optional ID" /></div>
+            <div class="field">
+              <label for="stfStatus">Status</label>
+              <select id="stfStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-blue">Register / Save Staff</button>
+          <div id="staffEnrollStatus" class="status-line"></div>
+        </form>
+
+        <h4 style="margin-top:22px;">Enrolled Staff Directory</h4>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Staff ID</th><th>Name</th><th>Dept</th><th>Rate</th><th>Card UID</th><th>Status</th><th>Edit</th></tr></thead>
+            <tbody id="staffDirectoryBody"><tr><td colspan="7">No staff loaded.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tabItAuth" class="subpanel">
+        <h3>IT Staff Credential Controls (PIN & Fingerprint)</h3>
+        <form id="itAuthForm">
+          <div class="grid-2">
+            <div class="field"><label for="itAuthStaffSelect">Staff Member</label><select id="itAuthStaffSelect"></select></div>
+            <div class="field">
+              <label for="itAuthMode">Action</label>
+              <select id="itAuthMode">
+                <option value="RESET_PIN">Reset PIN (4-10 chars)</option>
+                <option value="FORCE_UPDATE_PIN">Force Staff to Update PIN on Next Sign-In</option>
+                <option value="DISABLE_PIN">Deactivate / Clear Staff PIN</option>
+                <option value="DISABLE_FINGERPRINT">Deactivate / Clear Fingerprint ID</option>
+              </select>
+            </div>
+            <div class="field" id="itNewPinField">
+              <label for="itNewPinInput">New PIN (4-10 chars, for Reset PIN)</label>
+              <input type="password" id="itNewPinInput" minlength="4" maxlength="10" />
+            </div>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:6px; margin-bottom:10px;">
+            <input type="checkbox" id="itForceOnReset" checked style="width:auto;" /> Force staff to update PIN after reset
+          </label><br/>
+          <button type="submit" class="btn btn-danger">Apply IT Credential Action</button>
+          <div id="itAuthStatus" class="status-line"></div>
+        </form>
+      </div>
+
+      <div id="tabPayroll" class="subpanel">
+        <h3>Hours Worked, Advances/Deductions & Net Pay Calculator</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+          <button type="button" class="btn btn-light" onclick="applyPayPreset('week')">This Week</button>
+          <button type="button" class="btn btn-light" onclick="applyPayPreset('7d')">Last 7 Days</button>
+          <button type="button" class="btn btn-light" onclick="applyPayPreset('month')">This Month</button>
+          <button type="button" class="btn btn-light" onclick="applyPayPreset('lastMonth')">Last Month</button>
+          <label style="display:inline; margin:0;">From: <input type="date" id="payFromDate" style="width:auto;" /></label>
+          <label style="display:inline; margin:0;">To: <input type="date" id="payToDate" style="width:auto;" /></label>
+          <button type="button" id="btnCalcPay" class="btn btn-blue">Calculate Pay</button>
+          <button type="button" id="btnSaveSalarySheet" class="btn btn-green">Save to Salary Sheet</button>
+          <button type="button" id="btnDownloadCsv" class="btn btn-blue">Download Excel (.xlsx / CSV)</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Staff</th><th>Days</th><th>Late</th><th>Open Shifts</th><th>Hours</th><th>Rate (UGX)</th><th>Gross (UGX)</th><th>Deduction (UGX)</th><th>Net Pay (UGX)</th></tr>
+            </thead>
+            <tbody id="payrollTableBody"><tr><td colspan="9">Click Calculate Pay to compute hours and salary.</td></tr></tbody>
+          </table>
+        </div>
+        <div id="payrollStatusLine" class="status-line"></div>
+
+        <h4 style="margin-top:22px;">Per-Staff Shift Breakdown</h4>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+          <select id="shiftFilterStaff" style="max-width:300px;"><option value="">All Staff (With Per-Staff Subtotals)</option></select>
+          <button type="button" id="btnShowShifts" class="btn btn-blue">Show Shift Breakdown</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Date</th><th>Staff ID</th><th>Staff Name</th><th>Sign In</th><th>Sign Out</th><th>Hours</th></tr></thead>
+            <tbody id="shiftBreakdownBody"><tr><td colspan="6">No completed shifts in selected range.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tabOverride" class="subpanel">
+        <h3>Manual Attendance Override</h3>
+        <form id="overrideForm">
+          <div class="grid-2">
+            <div class="field"><label for="ovrStaffSelect">Staff Member</label><select id="ovrStaffSelect"></select></div>
+            <div class="field"><label for="ovrDate">Date</label><input type="date" id="ovrDate" required /></div>
+            <div class="field"><label for="ovrTime">Time</label><input type="time" id="ovrTime" required /></div>
+            <div class="field">
+              <label for="ovrAction">Action</label>
+              <select id="ovrAction"><option value="CLOCK_IN">Sign In</option><option value="CLOCK_OUT">Sign Out</option></select>
+            </div>
+            <div class="field" style="grid-column:1 / -1;"><label for="ovrReason">Reason</label><input type="text" id="ovrReason" required /></div>
+          </div>
+          <button type="submit" class="btn btn-blue">Save Override</button>
+          <div id="overrideStatusLine" class="status-line"></div>
+        </form>
+      </div>
+
+      <div id="tabWord" class="subpanel">
+        <h3>Word of the Day / Daily Staff Notice (Shown on Login Screen)</h3>
+        <form id="wodForm">
+          <div class="field"><label for="wodInput">Message / Word of the Day</label><input type="text" id="wodInput" required /></div>
+          <button type="submit" class="btn btn-green">Publish to Login Screen</button>
+          <div id="wodStatusLine" class="status-line"></div>
+        </form>
+      </div>
+
+      <div id="tabRights" class="subpanel">
+        <h3>Assign IT System Admin or Delegate Dashboard Rights</h3>
+        <form id="createDashUserForm">
+          <div class="grid-2">
+            <div class="field"><label for="newDashUserId">Dashboard User ID</label><input type="text" id="newDashUserId" required /></div>
+            <div class="field"><label for="newDashFullName">Full Name</label><input type="text" id="newDashFullName" required /></div>
+            <div class="field">
+              <label for="newDashRole">Assigned Role</label>
+              <select id="newDashRole"><option value="IT">IT System Admin</option><option value="ADMIN">Admin</option></select>
+            </div>
+            <div class="field"><label for="newDashPass">Initial Password (4-10 chars)</label><input type="password" id="newDashPass" minlength="4" maxlength="10" required /></div>
+          </div>
+          <button type="submit" class="btn btn-blue">Create Account & Grant Rights</button>
+          <div id="rightsStatusLine" class="status-line"></div>
+        </form>
+        <h4 style="margin-top:20px;">Authorized Dashboard Users</h4>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>User ID</th><th>Full Name</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="dashUsersBody"><tr><td colspan="5">No users loaded.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tabItSettings" class="subpanel">
+        <h3>IT System Admin Configuration & Maintenance</h3>
+        <form id="itSettingsForm">
+          <div class="grid-2">
+            <div class="field"><label for="itOrgName">Organization Title (ORG_NAME)</label><input type="text" id="itOrgName" required /></div>
+            <div class="field"><label for="itLateHour">Late Hour (0-23)</label><input type="number" id="itLateHour" min="0" max="23" required /></div>
+            <div class="field"><label for="itLateMinute">Late Minute (0-59)</label><input type="number" id="itLateMinute" min="0" max="59" required /></div>
+            <div class="field">
+              <label for="itCameraEnabled">Camera Verification Capture</label>
+              <select id="itCameraEnabled"><option value="true">Active</option><option value="false">Disabled</option></select>
+            </div>
+            <div class="field">
+              <label for="itShowAuthMethod">Show Login Verification Method on UI</label>
+              <select id="itShowAuthMethod"><option value="true">Show (PIN / RFID / Fingerprint)</option><option value="false">Hide</option></select>
+            </div>
+            <div class="field">
+              <label for="itVoiceEnabled">Voice Announcements on Kiosk</label>
+              <select id="itVoiceEnabled"><option value="true">Active</option><option value="false">Disabled</option></select>
+            </div>
+            <div class="field">
+              <label for="itVoiceLoginMsg">Custom Sign-In Voice Message</label>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="itVoiceLoginMsg" placeholder="Thank you {firstName}" />
+                <button type="button" id="btnTestVoice" class="btn btn-light" style="white-space:nowrap;">Test Voice</button>
+              </div>
+            </div>
+            <div class="field"><label for="itVoiceLogoutMsg">Custom Sign-Out Voice Message</label><input type="text" id="itVoiceLogoutMsg" placeholder="Goodbye {firstName}" /></div>
+            <div class="field">
+              <label for="itLanOnlyMode">LAN / Office Network Sign-In Policy</label>
+              <select id="itLanOnlyMode">
+                <option value="false">Allow Web / Remote Access</option>
+                <option value="true">Restrict to Configured LAN / Office IP</option>
+              </select>
+            </div>
+            <div class="field"><label for="itLanNetworkName">LAN / Wi-Fi Label</label><input type="text" id="itLanNetworkName" placeholder="Office LAN / Wi-Fi" /></div>
+            <div class="field" style="grid-column:1 / -1;">
+              <label for="itAllowedSubnets">Allowed Office Public IPs / Prefixes (comma-separated, best-effort web check)</label>
+              <input type="text" id="itAllowedSubnets" placeholder="e.g. 196.43.120., 41.210.10.5" />
+            </div>
+            <div class="field">
+              <label for="itKioskDeviceKey">Kiosk Device Key (works on private LAN, CGNAT & dynamic IPs)</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="password" id="itKioskDeviceKey" placeholder="Leave blank to allow any browser" autocomplete="off" style="flex:1; min-width:160px;" />
+                <button type="button" id="btnProvisionBrowser" class="btn btn-dark" style="white-space:nowrap;">Provision This Browser</button>
+                <button type="button" id="btnClearLocalKey" class="btn btn-light" style="white-space:nowrap;">Clear Local Key</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Local Browser Provision Status</label>
+              <div id="kioskKeyLocalStatus" style="font-size:0.85rem; color:#334155; padding-top:6px;">Not provisioned on this browser.</div>
+            </div>
+            <div class="field"><label for="itBgUrl">Background Photo URL</label><input type="text" id="itBgUrl" placeholder="https://example.com/bg.jpg" /></div>
+            <div class="field">
+              <label for="itBgFile">Upload Background Photo (saved to Drive)</label>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input type="file" id="itBgFile" accept="image/*" />
+                <button type="button" id="btnUploadBg" class="btn btn-blue" style="white-space:nowrap;">Upload & Save</button>
+              </div>
+            </div>
+          </div>
+          <button type="submit" id="btnSaveItSettings" class="btn btn-green">Save IT System Settings</button>
+          <div id="itSettingsStatusLine" class="status-line"></div>
+        </form>
+
+        <div class="danger-zone">
+          <h4 style="margin:0 0 6px; color:#991b1b;">Demo Data Cleanup (Post-Testing Reset)</h4>
+          <p style="margin:0 0 10px; font-size:0.85rem; color:#7f1d1d;">Clear test attendance logs and salary records after running a client demo.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btnClearLogsOnly" class="btn btn-danger">Clear Attendance & Payroll Logs Only</button>
+            <button type="button" id="btnClearLogsAndStaff" class="btn btn-dark">Clear Logs + Demo Staff</button>
+          </div>
+          <div id="cleanupStatusLine" class="status-line"></div>
+        </div>
+      </div>
+
+      <div id="tabSnapshots" class="subpanel">
+        <h3>Kiosk Snapshots & Storage Status</h3>
+        <div style="font-size:0.88rem; color:#334155; margin-bottom:10px;">
+          Storage: Managed privately by Genesis Net Technologies (spreadsheet ID hidden for client privacy).
+        </div>
+        <div id="snapshotGalleryGrid" class="snap-grid"><div style="color:#64748b;">No snapshots loaded yet.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Powered by: Genesis Net Technologies • Inventing Tomorrow, Today • Support: +256 746 803012 / +256 789 428752 •<br><br>
+    © 2026 Genesis Net Technologies •All rights reserved,
+    <a id="consultationLink" href="https://wa.me/256746803012?text=Hello%20Genesis%20Net%20Technologies%2C%20I%20would%20like%20a%20system%20consultation." target="_blank" rel="noopener">
+      System Consultation & Contact Form
+    </a>
+  </footer>
+
+  <div id="authModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 id="modalTitle" style="margin-top:0;">Sign In</h3>
+      <div id="modalMethodField" class="field" style="display:none;">
+        <label for="modalMethodSelect">Verification Method</label>
+        <select id="modalMethodSelect">
+          <option value="PIN">Staff PIN</option>
+          <option value="CARD">RFID / Card UID</option>
+          <option value="FINGERPRINT">Fingerprint ID</option>
+        </select>
+      </div>
+      <div id="modalUserField" class="field">
+        <label for="modalUserId">User ID</label>
+        <input type="text" id="modalUserId" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label id="modalSecretLabel" for="modalSecretInput">Password / PIN</label>
+        <input type="password" id="modalSecretInput" autocomplete="current-password" />
+      </div>
+      <div id="modalNewSecretField" class="field" style="display:none;">
+        <label id="modalNewSecretLabel" for="modalNewSecretInput">New Password / PIN</label>
+        <input type="password" id="modalNewSecretInput" autocomplete="new-password" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button type="button" id="btnModalCancel" class="btn btn-light">Cancel</button>
+        <button type="button" id="btnModalSubmit" class="btn btn-blue">Continue</button>
+      </div>
+      <div id="modalStatusLine" class="status-line"></div>
+    </div>
+  </div>
+
+  <video id="kioskVideo" class="hidden-media" autoplay playsinline muted></video>
+  <canvas id="kioskCanvas" class="hidden-media" width="320" height="240"></canvas>
+
+  <script>
+    const APPS_SCRIPT_EXEC_URL = "https://script.google.com/macros/s/AKfycbwXlavPqZNNTjDkmfmLYekOfx9v8BKuzYxeHCAdwyUepOqonmPB72C8z1CXfn8_-n6ieQ/exec";
+    const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+
+    const state = {
+      licenseKey: localStorage.getItem('gnt_license_key') || '',
+      kioskDeviceKey: localStorage.getItem('gnt_kiosk_key') || '',
+      pendingBgDataUrl: '',
+      clientIp: '',
+      config: {
+        ORG_NAME: 'HARVAN INTERNATIONAL INSTITUTE',
+        LATE_HOUR: 8,
+        LATE_MINUTE: 30,
+        SHOW_AUTH_METHOD: true,
+        CAMERA_ENABLED: true,
+        VOICE_ENABLED: true,
+        VOICE_LOGIN_MSG: 'Thank you {firstName}',
+        VOICE_LOGOUT_MSG: 'Goodbye {firstName}',
+        WORD_OF_DAY: 'Welcome to work. Please sign in on time.',
+        BG_IMAGE_URL: '',
+        LAN_ONLY_MODE: false,
+        LAN_NETWORK_NAME: 'Office LAN / Wi-Fi',
+        ALLOWED_LAN_SUBNETS: '',
+        KIOSK_DEVICE_KEY: ''
+      },
+      staffRoster: [],
+      staffDirectory: [],
+      session: null,
+      payrollRows: [],
+      idleTimer: null,
+      modalMode: null,
+      pendingStaffAction: null
+    };
+
+    function callBackend(action, payload) {
+      return new Promise((resolve, reject) => {
+        if (window.google && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler((err) => reject(new Error((err && err.message) || 'Backend error')))
+            .handleClientRequest({ action, payload });
+          return;
+        }
+        if (!APPS_SCRIPT_EXEC_URL) {
+          reject(new Error('APPS_SCRIPT_EXEC_URL is not configured for external hosting.'));
+          return;
+        }
+        fetch(APPS_SCRIPT_EXEC_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, payload })
+        })
+          .then((r) => r.json())
+          .then(resolve)
+          .catch(reject);
+      });
+    }
+
+    function esc(v) {
+      return String(v ?? '')
+        .replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>').replace(/"/g, '"');
+    }
+
+    function updateClocks() {
+      const now = new Date();
+      const t = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const d = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      document.getElementById('leftClock').textContent = t;
+      document.getElementById('rightClock').textContent = t;
+      document.getElementById('headerDateSub').textContent = d;
+    }
+    updateClocks();
+    setInterval(updateClocks, 1000);
+
+    document.getElementById('btnFullScreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    });
+
+    async function detectClientIp() {
+      try {
+        const res = await fetch('https://api.ipify.org?format=json');
+        if (!res.ok) return;
+        const j = await res.json();
+        state.clientIp = String(j.ip || '').trim();
+      } catch (_) {}
+    }
+    detectClientIp();
+
+    function isLanAllowedClient() {
+      if (String(state.config.LAN_ONLY_MODE) !== 'true') return true;
+      const rules = String(state.config.ALLOWED_LAN_SUBNETS || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (!rules.length) return true;
+      if (!state.clientIp) return false;
+      return rules.some((rule) => state.clientIp === rule || state.clientIp.indexOf(rule) === 0);
+    }
+
+    function refreshKioskProvisionLabel() {
+      const saved = localStorage.getItem('gnt_kiosk_key') || '';
+      state.kioskDeviceKey = saved;
+      const el = document.getElementById('kioskKeyLocalStatus');
+      if (!el) return;
+      el.textContent = saved
+        ? 'Provisioned on this browser (key saved locally).'
+        : 'Not provisioned on this browser.';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      const el = e.target;
+      if (!el || el.tagName === 'TEXTAREA') return;
+
+      const modal = document.getElementById('authModal');
+      if (modal && getComputedStyle(modal).display !== 'none') {
+        const submitBtn = document.getElementById('btnModalSubmit');
+        if (submitBtn && !submitBtn.disabled) {
+          e.preventDefault();
+          submitBtn.click();
+        }
+        return;
+      }
+
+      if (el.id === 'licenseKeyInput') {
+        e.preventDefault();
+        document.getElementById('btnLoadRegister')?.click();
+        return;
+      }
+
+      const form = el.closest && el.closest('form');
+      if (form) {
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn && !btn.disabled) {
+          e.preventDefault();
+          form.requestSubmit ? form.requestSubmit() : btn.click();
+        }
+      }
+    });
+
+    function resetIdleLock() {
+      if (state.idleTimer) clearTimeout(state.idleTimer);
+      if (!state.session) return;
+      state.idleTimer = setTimeout(() => lockSession('Session auto-locked after 10 minutes idle.'), IDLE_TIMEOUT_MS);
+    }
+    ['click', 'keydown', 'mousemove', 'touchstart'].forEach((ev) => document.addEventListener(ev, resetIdleLock, { passive: true }));
+
+    function lockSession(msg) {
+      state.session = null;
+      if (state.idleTimer) clearTimeout(state.idleTimer);
+      document.getElementById('loggedInConsole').style.display = 'none';
+      document.getElementById('btnLockSession').style.display = 'none';
+      document.getElementById('btnOpenAdminLogin').classList.remove('active-role');
+      document.getElementById('btnOpenItLogin').classList.remove('active-role');
+      if (msg) document.getElementById('kioskNotice').textContent = msg;
+    }
+
+    function applyBackground(url) {
+      const clean = String(url || '').trim();
+      if (clean && /^https?:\/\//i.test(clean)) {
+        document.body.style.backgroundImage = 'url("' + clean.replace(/"/g, '%22') + '")';
+        document.body.classList.add('has-bg');
+      } else {
+        document.body.style.backgroundImage = '';
+        document.body.classList.remove('has-bg');
+      }
+    }
+
+    function applyConfig(cfg, lic) {
+      if (cfg) {
+        state.config = Object.assign({}, state.config, cfg);
+        document.getElementById('headerOrgName').textContent = state.config.ORG_NAME || 'Attendance Register';
+        document.getElementById('wodBanner').textContent = 'Word of the Day: "' + (state.config.WORD_OF_DAY || '') + '"';
+        document.getElementById('wodInput').value = state.config.WORD_OF_DAY || '';
+        document.getElementById('itOrgName').value = state.config.ORG_NAME || '';
+        document.getElementById('itLateHour').value = state.config.LATE_HOUR ?? 8;
+        document.getElementById('itLateMinute').value = state.config.LATE_MINUTE ?? 30;
+        document.getElementById('itCameraEnabled').value = String(state.config.CAMERA_ENABLED);
+        document.getElementById('itShowAuthMethod').value = String(state.config.SHOW_AUTH_METHOD);
+        document.getElementById('itVoiceEnabled').value = String(state.config.VOICE_ENABLED);
+        document.getElementById('itVoiceLoginMsg').value = state.config.VOICE_LOGIN_MSG || 'Thank you {firstName}';
+        document.getElementById('itVoiceLogoutMsg').value = state.config.VOICE_LOGOUT_MSG || 'Goodbye {firstName}';
+        document.getElementById('itLanOnlyMode').value = String(state.config.LAN_ONLY_MODE);
+        document.getElementById('itLanNetworkName').value = state.config.LAN_NETWORK_NAME || 'Office LAN / Wi-Fi';
+        document.getElementById('itAllowedSubnets').value = state.config.ALLOWED_LAN_SUBNETS || '';
+        const kioskEl = document.getElementById('itKioskDeviceKey');
+        if (kioskEl) kioskEl.value = state.config.KIOSK_DEVICE_KEY || '';
+        document.getElementById('itBgUrl').value = state.config.BG_IMAGE_URL || '';
+        applyBackground(state.config.BG_IMAGE_URL);
+        document.getElementById('cameraStatusLine').textContent =
+          String(state.config.CAMERA_ENABLED) === 'true'
+            ? 'Camera: Active (managed via IT System Settings / Sheet)'
+            : 'Camera: Disabled via IT System Settings / Sheet';
+        const kioskActive = Boolean(state.config.KIOSK_DEVICE_KEY);
+        const lanActive = String(state.config.LAN_ONLY_MODE) === 'true';
+        const parts = [];
+        if (kioskActive) parts.push('Kiosk Device Key required');
+        if (lanActive) parts.push('LAN check enabled (' + (state.config.LAN_NETWORK_NAME || 'Office LAN') + ')');
+        document.getElementById('lanStatusLine').textContent = parts.length
+          ? 'Network Policy: ' + parts.join(' + ')
+          : 'Network Policy: Web / remote sign-in allowed';
+      }
+      const alertBar = document.getElementById('expiryAlertBar');
+      if (lic && lic.expiryAlertActive && lic.expiryAlertMessage) {
+        alertBar.textContent = lic.expiryAlertMessage;
+        alertBar.style.display = 'block';
+      } else {
+        alertBar.style.display = 'none';
+      }
+    }
+
+    document.getElementById('btnProvisionBrowser').addEventListener('click', () => {
+      const key = (document.getElementById('itKioskDeviceKey')?.value || '').trim();
+      if (key === '__CONFIGURED__') {
+        document.getElementById('itSettingsStatusLine').textContent = 'Enter the actual Kiosk Device Key to provision this browser.';
+        return;
+      }
+      if (key) localStorage.setItem('gnt_kiosk_key', key);
+      else localStorage.removeItem('gnt_kiosk_key');
+      refreshKioskProvisionLabel();
+      document.getElementById('itSettingsStatusLine').textContent = key
+        ? 'This browser is now provisioned. Remember to click Save IT System Settings to enforce it.'
+        : 'Local kiosk key cleared from this browser.';
+    });
+
+    document.getElementById('btnClearLocalKey').addEventListener('click', () => {
+      localStorage.removeItem('gnt_kiosk_key');
+      refreshKioskProvisionLabel();
+      document.getElementById('itSettingsStatusLine').textContent = 'Local kiosk key removed from this browser.';
+    });
+
+    document.getElementById('itBgFile').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.pendingBgDataUrl = reader.result;
+        document.body.style.backgroundImage = 'url("' + state.pendingBgDataUrl + '")';
+        document.body.classList.add('has-bg');
+        document.getElementById('itSettingsStatusLine').textContent = 'Image selected. Click Upload & Save to store in Drive.';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btnUploadBg').addEventListener('click', async () => {
+      const statusEl = document.getElementById('itSettingsStatusLine');
+      if (!state.session) { statusEl.textContent = 'Log in as IT first to save to Drive.'; return; }
+      if (!state.pendingBgDataUrl) { statusEl.textContent = 'Choose a background photo file first.'; return; }
+      statusEl.textContent = 'Uploading background image to Google Drive...';
+      try {
+        const res = await callBackend('uploadBackgroundImage', {
+          licenseKey: state.licenseKey,
+          sessionToken: state.session.token,
+          imageBase64: state.pendingBgDataUrl
+        });
+        if (res && res.ok) {
+          state.pendingBgDataUrl = '';
+          document.getElementById('itBgUrl').value = res.data.bgUrl;
+          applyConfig(res.data.config, null);
+          statusEl.textContent = 'Background image uploaded and saved.';
+        } else {
+          statusEl.textContent = (res && res.error) || 'Upload failed.';
+        }
+      } catch (err) {
+        statusEl.textContent = 'Upload error: ' + err.message;
+      }
+    });
+
+    function renderStaffRegister() {
+      const tbody = document.getElementById('registerTableBody');
+      const q = document.getElementById('staffSearchInput').value.trim().toLowerCase();
+      const filtered = state.staffRoster.filter((s) => {
+        if (!q) return true;
+        return (
+          String(s.name || '').toLowerCase().includes(q) ||
+          String(s.department || '').toLowerCase().includes(q) ||
+          String(s.staffId || '').toLowerCase().includes(q)
+        );
+      });
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="5">No matching staff records found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered
+        .map((s) => {
+          const isSignedIn = Boolean(s.signedIn);
+          const badge = isSignedIn ? '<span class="pill pill-in">Signed In</span>' : '<span class="pill pill-out">Signed Out</span>';
+          return (
+            '<tr>' +
+            '<td><strong>' + esc(s.name) + '</strong> <small style="color:#64748b;">(' + esc(s.staffId) + ')</small></td>' +
+            '<td>' + esc(s.department) + '</td><td>' + badge + '</td>' +
+            '<td><button type="button" class="btn btn-green" ' + (isSignedIn ? 'disabled' : '') + ' onclick="promptStaffAction(\'' + esc(s.staffId) + '\', \'CLOCK_IN\')">Sign In</button></td>' +
+            '<td><button type="button" class="btn btn-dark" ' + (!isSignedIn ? 'disabled' : '') + ' onclick="promptStaffAction(\'' + esc(s.staffId) + '\', \'CLOCK_OUT\')">Sign Out</button></td>' +
+            '</tr>'
+          );
+        })
+        .join('');
+      const ovrSelect = document.getElementById('ovrStaffSelect');
+      ovrSelect.innerHTML = state.staffRoster.map((s) => '<option value="' + esc(s.staffId) + '">' + esc(s.name) + ' (' + esc(s.staffId) + ')</option>').join('');
+    }
+    document.getElementById('staffSearchInput').addEventListener('input', renderStaffRegister);
+
+    async function loadRegisterByLicense() {
+      const btn = document.getElementById('btnLoadRegister');
+      const notice = document.getElementById('kioskNotice');
+      const key = document.getElementById('licenseKeyInput').value.trim();
+      if (!key) { notice.textContent = 'Please enter an Organization License Key first.'; return; }
+      btn.disabled = true;
+      notice.textContent = 'Loading organization register...';
+      try {
+        const res = await callBackend('loadRegister', { licenseKey: key });
+        if (!res || !res.ok) { notice.textContent = (res && res.error) || 'Failed to load register.'; return; }
+        state.licenseKey = key;
+        localStorage.setItem('gnt_license_key', key);
+        applyConfig(res.data.config, res.data.license);
+        state.staffRoster = res.data.staff || [];
+        renderStaffRegister();
+        notice.textContent = 'Register loaded for ' + (res.data.config.ORG_NAME || key) + '.';
+      } catch (err) {
+        notice.textContent = 'Error: ' + err.message;
+      } finally { btn.disabled = false; }
+    }
+    document.getElementById('btnLoadRegister').addEventListener('click', loadRegisterByLicense);
+
+    async function captureSilentFrame() {
+      if (String(state.config.CAMERA_ENABLED) !== 'true') return { dataUrl: '', note: 'Camera disabled' };
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return { dataUrl: '', note: 'Camera fallback' };
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 }, audio: false });
+        const video = document.getElementById('kioskVideo');
+        const canvas = document.getElementById('kioskCanvas');
+        video.srcObject = stream;
+        await new Promise((r) => setTimeout(r, 300));
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        return { dataUrl: canvas.toDataURL('image/jpeg', 0.72), note: 'Snapshot captured' };
+      } catch (err) {
+        return { dataUrl: '', note: 'Camera fallback: ' + ((err && err.name) || 'Denied') };
+      } finally {
+        if (stream) stream.getTracks().forEach((t) => t.stop());
+      }
+    }
+
+    function speakVoiceConfirmation(name, actionType, overrideTemplate) {
+      if (String(state.config.VOICE_ENABLED) !== 'true' || !('speechSynthesis' in window)) return;
+      try {
+        const first = String(name || 'Staff').trim().split(/\s+/)[0];
+        const template =
+          overrideTemplate ||
+          (actionType === 'CLOCK_OUT'
+            ? (state.config.VOICE_LOGOUT_MSG || 'Goodbye {firstName}')
+            : (state.config.VOICE_LOGIN_MSG || 'Thank you {firstName}'));
+        const msg = String(template).replace(/\{firstName\}|\{name\}/g, first);
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(msg));
+      } catch (_) {}
+    }
+
+    document.getElementById('btnTestVoice').addEventListener('click', () => {
+      speakVoiceConfirmation('Dominic', 'CLOCK_IN', document.getElementById('itVoiceLoginMsg').value.trim());
+    });
+
+    function openModal(mode, title, options) {
+      state.modalMode = mode;
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMethodField').style.display = options.showMethod ? 'block' : 'none';
+      document.getElementById('modalMethodSelect').value = 'PIN';
+      document.getElementById('modalUserField').style.display = options.showUser ? 'block' : 'none';
+      document.getElementById('modalUserId').value = options.defaultUser || '';
+      document.getElementById('modalSecretLabel').textContent = options.secretLabel || 'Password';
+      document.getElementById('modalSecretInput').value = '';
+      document.getElementById('modalNewSecretField').style.display = options.showNewSecret ? 'block' : 'none';
+      document.getElementById('modalNewSecretLabel').textContent = options.newSecretLabel || 'New Password';
+      document.getElementById('modalNewSecretInput').value = '';
+      document.getElementById('modalStatusLine').textContent = '';
+      document.getElementById('authModal').style.display = 'flex';
+      document.getElementById(options.showUser && !options.defaultUser ? 'modalUserId' : 'modalSecretInput').focus();
+    }
+
+    function closeModal() {
+      document.getElementById('modalSecretInput').value = '';
+      document.getElementById('modalNewSecretInput').value = '';
+      document.getElementById('authModal').style.display = 'none';
+      state.modalMode = null;
+      state.pendingStaffAction = null;
+    }
+    document.getElementById('btnModalCancel').addEventListener('click', closeModal);
+
+    window.promptStaffAction = function (staffId, actionType) {
+      if (!state.licenseKey) { document.getElementById('kioskNotice').textContent = 'Load a valid Organization License Key first.'; return; }
+      if (!isLanAllowedClient()) {
+        document.getElementById('kioskNotice').textContent =
+          'Sign-in/out requires configured LAN/office network (' + (state.config.LAN_NETWORK_NAME || 'Office LAN') + ').';
+        return;
+      }
+      const member = state.staffRoster.find((s) => s.staffId === staffId);
+      if (actionType === 'CLOCK_OUT' && member && !member.signedIn) { document.getElementById('kioskNotice').textContent = 'Cannot sign out: ' + member.name + ' is not signed in.'; return; }
+      if (actionType === 'CLOCK_IN' && member && member.signedIn) { document.getElementById('kioskNotice').textContent = 'Already signed in: ' + member.name + '.'; return; }
+      state.pendingStaffAction = { staffId, actionType };
+      openModal('STAFF_PIN', (actionType === 'CLOCK_IN' ? 'Sign In' : 'Sign Out') + ' — ' + (member ? member.name : staffId), {
+        showUser: false,
+        showMethod: String(state.config.SHOW_AUTH_METHOD) === 'true',
+        secretLabel: 'Enter Staff PIN / Credential'
+      });
+    };
+
+    document.getElementById('btnOpenAdminLogin').addEventListener('click', () => {
+      if (!state.licenseKey) { document.getElementById('kioskNotice').textContent = 'Enter and Load your Organization License Key first.'; return; }
+      openModal('DASH_LOGIN', 'Admin Login', { showUser: true, defaultUser: 'admin', secretLabel: 'Password' });
+    });
+    document.getElementById('btnOpenItLogin').addEventListener('click', () => {
+      if (!state.licenseKey) { document.getElementById('kioskNotice').textContent = 'Enter and Load your Organization License Key first.'; return; }
+      openModal('DASH_LOGIN', 'IT System Admin Login', { showUser: true, defaultUser: 'it_admin', secretLabel: 'Password' });
+    });
+    document.getElementById('btnOpenChangePass').addEventListener('click', () => {
+      openModal('CHANGE_PASS', 'Change My Password', { showUser: false, secretLabel: 'Current Password', showNewSecret: true, newSecretLabel: 'New Password (4-10 chars)' });
+    });
+
+    document.getElementById('btnModalSubmit').addEventListener('click', async () => {
+      const btn = document.getElementById('btnModalSubmit');
+      const statusEl = document.getElementById('modalStatusLine');
+      const secret = document.getElementById('modalSecretInput').value;
+      const newSecret = document.getElementById('modalNewSecretInput').value;
+      const userId = document.getElementById('modalUserId').value.trim();
+      const method = document.getElementById('modalMethodSelect').value;
+      btn.disabled = true;
+      statusEl.textContent = 'Verifying...';
+      try {
+        if (state.modalMode === 'STAFF_PIN' && state.pendingStaffAction) {
+          const { staffId, actionType } = state.pendingStaffAction;
+          const snap = await captureSilentFrame();
+          const res = await callBackend('logAttendance', {
+            licenseKey: state.licenseKey,
+            staffQuery: staffId,
+            action: actionType,
+            method,
+            credential: secret,
+            clientIp: state.clientIp,
+            kioskKey: localStorage.getItem('gnt_kiosk_key') || '',
+            snapshotBase64: snap.dataUrl,
+            cameraNote: snap.note
+          });
+          document.getElementById('modalSecretInput').value = '';
+          if (!res || !res.ok) {
+            if (res && res.mustChangePin) {
+              state.modalMode = 'FORCE_PIN';
+              document.getElementById('modalTitle').textContent = 'Mandatory PIN Update';
+              document.getElementById('modalNewSecretField').style.display = 'block';
+              document.getElementById('modalNewSecretLabel').textContent = 'New PIN (4-10 chars)';
+              statusEl.textContent = res.error || 'Please set a new PIN.';
+              return;
+            }
+            statusEl.textContent = (res && res.error) || 'Attendance rejected.';
+            return;
+          }
+          const loggedName = res.data && res.data.name;
+          const loggedAction = (res.data && res.data.action) || actionType;
+          closeModal();
+          document.getElementById('kioskNotice').textContent = res.message;
+          speakVoiceConfirmation(loggedName, loggedAction);
+          await loadRegisterByLicense();
+          if (state.session) await refreshConsoleData();
+        } else if (state.modalMode === 'FORCE_PIN' && state.pendingStaffAction) {
+          const res = await callBackend('updateStaffPin', { licenseKey: state.licenseKey, staffQuery: state.pendingStaffAction.staffId, oldPin: secret, newPin: newSecret });
+          if (!res || !res.ok) { statusEl.textContent = (res && res.error) || 'Could not update PIN.'; return; }
+          closeModal();
+          document.getElementById('kioskNotice').textContent = 'PIN updated. Click Sign In / Sign Out again.';
+        } else if (state.modalMode === 'DASH_LOGIN') {
+          const res = await callBackend('loginDashboardUser', { licenseKey: state.licenseKey, userId, password: secret });
+          if (!res || !res.ok) { statusEl.textContent = (res && res.error) || 'Login failed.'; return; }
+          state.session = res.data;
+          if (res.data.mustChangePass) {
+            state.modalMode = 'CHANGE_PASS';
+            document.getElementById('modalTitle').textContent = 'First-Login Password Reset Required';
+            document.getElementById('modalUserField').style.display = 'none';
+            document.getElementById('modalSecretLabel').textContent = 'Current Password';
+            document.getElementById('modalNewSecretField').style.display = 'block';
+            document.getElementById('modalNewSecretLabel').textContent = 'New Password (4-10 chars)';
+            statusEl.textContent = 'Please set a new password before continuing.';
+            return;
+          }
+          closeModal();
+          activateConsoleSession();
+          await refreshConsoleData();
+        } else if (state.modalMode === 'CHANGE_PASS') {
+          const res = await callBackend('updateDashboardPassword', { licenseKey: state.licenseKey, sessionToken: state.session.token, oldPassword: secret, newPassword: newSecret });
+          if (!res || !res.ok) { statusEl.textContent = (res && res.error) || 'Password update failed.'; return; }
+          state.session.mustChangePass = false;
+          closeModal();
+          activateConsoleSession();
+          await refreshConsoleData();
+        }
+      } catch (err) { statusEl.textContent = 'Error: ' + err.message; }
+      finally { btn.disabled = false; }
+    });
+
+    function activateConsoleSession() {
+      const s = state.session;
+      if (!s) return;
+      document.getElementById('loggedInConsole').style.display = 'block';
+      document.getElementById('btnLockSession').style.display = 'inline-block';
+      document.getElementById('sessionUserLabel').textContent = 'Logged in as: ' + s.fullName + ' (' + s.role + ')';
+      document.getElementById('btnOpenAdminLogin').classList.toggle('active-role', s.role === 'ADMIN');
+      document.getElementById('btnOpenItLogin').classList.toggle('active-role', s.role === 'IT');
+      let firstVisible = null;
+      document.querySelectorAll('.subtab-btn').forEach((btn) => {
+        const req = btn.dataset.role;
+        const show = !req || req === s.role;
+        btn.style.display = show ? 'inline-block' : 'none';
+        if (show && !firstVisible) firstVisible = btn;
+      });
+      document.querySelectorAll('.subtab-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.subpanel').forEach((p) => p.classList.remove('active'));
+      if (firstVisible) {
+        firstVisible.classList.add('active');
+        document.getElementById(firstVisible.dataset.subtab).classList.add('active');
+      }
+      resetIdleLock();
+    }
+
+    document.getElementById('btnLockSession').addEventListener('click', () => lockSession('Session locked.'));
+    document.getElementById('btnPrintReport').addEventListener('click', () => window.print());
+    document.querySelectorAll('.subtab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.subtab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.subpanel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.subtab).classList.add('active');
+      });
+    });
+
+    async function refreshConsoleData() {
+      if (!state.session) return;
+      const res = await callBackend('getAdminConsoleData', { licenseKey: state.licenseKey, sessionToken: state.session.token });
+      if (!res || !res.ok) return;
+      const d = res.data || {};
+      document.getElementById('todayAttendanceHeading').textContent = "Today's Attendance (" + (d.todayDate || '') + ')';
+
+      const todayRows = d.todayAttendance || [];
+      document.getElementById('todayAttendanceBody').innerHTML = todayRows.length
+        ? todayRows.map((r) => '<tr><td>' + esc(r.staffId) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.department) + '</td><td>' + esc(r.signIn || '-') + '</td><td>' + esc(r.signOut || '-') + '</td><td>' + esc(r.status || '') + '</td></tr>').join('')
+        : '<tr><td colspan="6">No sign-ins yet today.</td></tr>';
+
+      const absRows = d.absentees || [];
+      document.getElementById('absenteesBody').innerHTML = absRows.length
+        ? absRows.map((a) => '<tr><td>' + esc(a.staffId) + '</td><td>' + esc(a.name) + '</td><td>' + esc(a.department) + '</td></tr>').join('')
+        : '<tr><td colspan="3">All active staff have signed in today.</td></tr>';
+
+      state.staffDirectory = d.staffList || [];
+      const opts = state.staffDirectory.map((s) => '<option value="' + esc(s.staffId) + '">' + esc(s.name) + ' (' + esc(s.staffId) + ')</option>').join('');
+      document.getElementById('itAuthStaffSelect').innerHTML = opts;
+      document.getElementById('shiftFilterStaff').innerHTML = '<option value="">All Staff (With Per-Staff Subtotals)</option>' + opts;
+      document.getElementById('staffDirectoryBody').innerHTML = state.staffDirectory.length
+        ? state.staffDirectory.map((s) => '<tr><td>' + esc(s.staffId) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.department) + '</td><td>' + Number(s.hourlyRate || 0).toLocaleString() + '</td><td>' + esc(s.cardUid || '-') + '</td><td>' + esc(s.status) + '</td><td><button type="button" class="btn btn-light" onclick="prefillStaffEdit(\'' + esc(s.staffId) + '\')">Edit</button></td></tr>').join('')
+        : '<tr><td colspan="7">No staff records.</td></tr>';
+
+      const users = d.dashboardUsers || [];
+      document.getElementById('dashUsersBody').innerHTML = users.length
+        ? users.map((u) => '<tr><td>' + esc(u.userId) + '</td><td>' + esc(u.fullName) + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.status) + '</td><td><button type="button" class="btn btn-light" onclick="toggleDashUser(\'' + esc(u.userId) + '\')">Toggle</button></td></tr>').join('')
+        : '<tr><td colspan="5">No users found.</td></tr>';
+
+      const snaps = d.snapshots || [];
+      document.getElementById('snapshotGalleryGrid').innerHTML = snaps.length
+        ? snaps.map((sp) => {
+            const img = sp.thumbnailUrl ? '<a href="' + esc(sp.snapshotUrl) + '" target="_blank" rel="noopener"><img src="' + esc(sp.thumbnailUrl) + '" alt="Snapshot" /></a>' : '<div style="height:135px;display:flex;align-items:center;justify-content:center;color:#64748b;">Fallback / No Image</div>';
+            return '<div class="snap-box">' + img + '<div class="snap-info"><strong>' + esc(sp.name) + '</strong> (' + esc(sp.staffId) + ')<br/>' + esc(sp.action) + ' • ' + esc(sp.timestamp) + '<br/><small>' + esc(sp.notes || '') + '</small></div></div>';
+          }).join('')
+        : '<div style="color:#64748b;">No snapshots recorded yet.</div>';
+    }
+    document.getElementById('btnRefreshConsole').addEventListener('click', refreshConsoleData);
+
+    window.prefillStaffEdit = function (staffId) {
+      const s = state.staffDirectory.find((x) => x.staffId === staffId);
+      if (!s) return;
+      document.getElementById('stfId').value = s.staffId;
+      document.getElementById('stfName').value = s.name;
+      document.getElementById('stfDept').value = s.department;
+      document.getElementById('stfPin').value = '';
+      document.getElementById('stfRate').value = s.hourlyRate || 0;
+      document.getElementById('stfCardUid').value = s.cardUid || '';
+      document.getElementById('stfFpId').value = s.fingerprintId || '';
+      document.getElementById('stfStatus').value = s.status || 'Active';
+    };
+
+    document.getElementById('staffEnrollForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('staffEnrollStatus');
+      const res = await callBackend('registerOrUpdateStaff', {
+        licenseKey: state.licenseKey, sessionToken: state.session.token,
+        staffId: document.getElementById('stfId').value.trim(), name: document.getElementById('stfName').value.trim(),
+        department: document.getElementById('stfDept').value.trim(), pin: document.getElementById('stfPin').value,
+        hourlyRate: Number(document.getElementById('stfRate').value) || 0, cardUid: document.getElementById('stfCardUid').value.trim(),
+        fingerprintId: document.getElementById('stfFpId').value.trim(), status: document.getElementById('stfStatus').value,
+        forceChangePin: false
+      });
+      statusEl.textContent = res && res.ok ? 'Staff record saved.' : (res && res.error) || 'Failed.';
+      if (res && res.ok) { document.getElementById('stfPin').value = ''; await loadRegisterByLicense(); await refreshConsoleData(); }
+    });
+
+    document.getElementById('itAuthMode').addEventListener('change', (e) => {
+      document.getElementById('itNewPinField').style.display = e.target.value === 'RESET_PIN' ? 'block' : 'none';
+    });
+
+    document.getElementById('itAuthForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('itAuthStatus');
+      const mode = document.getElementById('itAuthMode').value;
+      const res = await callBackend('itStaffAuthControl', {
+        licenseKey: state.licenseKey,
+        sessionToken: state.session.token,
+        staffId: document.getElementById('itAuthStaffSelect').value,
+        mode,
+        newPin: document.getElementById('itNewPinInput').value,
+        forceChangePin: document.getElementById('itForceOnReset').checked
+      });
+      document.getElementById('itNewPinInput').value = '';
+      statusEl.textContent = res && res.ok ? 'IT credential action applied (' + mode + ').' : (res && res.error) || 'Action failed.';
+      if (res && res.ok) { await loadRegisterByLicense(); await refreshConsoleData(); }
+    });
+
+    function applyPayPreset(preset) {
+      const now = new Date();
+      const fmt = (dt) => dt.toISOString().slice(0, 10);
+      const end = new Date(now), start = new Date(now);
+      if (preset === 'week') start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+      else if (preset === '7d') start.setDate(now.getDate() - 6);
+      else if (preset === 'month') start.setDate(1);
+      else if (preset === 'lastMonth') { start.setMonth(now.getMonth() - 1, 1); end.setDate(0); }
+      document.getElementById('payFromDate').value = fmt(start);
+      document.getElementById('payToDate').value = fmt(end);
+    }
+    applyPayPreset('month');
+
+    function renderPayrollAndShifts(shifts) {
+      const tbody = document.getElementById('payrollTableBody');
+      tbody.innerHTML = state.payrollRows.length
+        ? state.payrollRows.map((p, i) => {
+            const gross = Math.round(p.hours * p.rate);
+            const ded = Math.max(0, Number(p.deduction) || 0);
+            const net = Math.max(0, gross - ded);
+            return '<tr><td><strong>' + esc(p.name) + '</strong> (' + esc(p.staffId) + ')</td><td>' + p.days + '</td><td>' + p.late + '</td><td>' + p.openShifts + '</td><td>' + p.hours.toFixed(2) + '</td><td>' + p.rate.toLocaleString() + '</td><td>' + gross.toLocaleString() + '</td><td><input type="number" min="0" step="100" value="' + ded + '" onchange="updatePayDeduction(' + i + ', this.value)" style="width:110px;" /></td><td><strong>' + net.toLocaleString() + '</strong></td></tr>';
+          }).join('')
+        : '<tr><td colspan="9">No attendance rows in selected range.</td></tr>';
+      const sBody = document.getElementById('shiftBreakdownBody');
+      sBody.innerHTML = shifts && shifts.length
+        ? shifts.map((sh) => '<tr><td>' + esc(sh.date) + '</td><td>' + esc(sh.staffId) + '</td><td>' + esc(sh.name) + '</td><td>' + esc(sh.signIn) + '</td><td>' + esc(sh.signOut) + '</td><td>' + Number(sh.hours || 0).toFixed(2) + '</td></tr>').join('')
+        : '<tr><td colspan="6">No completed shifts in selected range.</td></tr>';
+    }
+    window.updatePayDeduction = function (idx, val) { state.payrollRows[idx].deduction = Math.max(0, Number(val) || 0); renderPayrollAndShifts([]); };
+
+    async function runPayrollCalc() {
+      const statusEl = document.getElementById('payrollStatusLine');
+      const res = await callBackend('calculatePayrollRange', {
+        licenseKey: state.licenseKey, sessionToken: state.session.token,
+        fromDate: document.getElementById('payFromDate').value, toDate: document.getElementById('payToDate').value,
+        staffId: document.getElementById('shiftFilterStaff').value
+      });
+      if (!res || !res.ok) { statusEl.textContent = (res && res.error) || 'Calculation failed.'; return; }
+      state.payrollRows = (res.data && res.data.rows) || [];
+      renderPayrollAndShifts((res.data && res.data.shifts) || []);
+      statusEl.textContent = 'Payroll calculated.';
+    }
+    document.getElementById('btnCalcPay').addEventListener('click', runPayrollCalc);
+    document.getElementById('btnShowShifts').addEventListener('click', runPayrollCalc);
+
+    document.getElementById('btnSaveSalarySheet').addEventListener('click', async () => {
+      if (!state.payrollRows.length) return;
+      const rangeLabel = document.getElementById('payFromDate').value + ' to ' + document.getElementById('payToDate').value;
+      const res = await callBackend('saveSalaryBatch', { licenseKey: state.licenseKey, sessionToken: state.session.token, rangeLabel, rows: state.payrollRows });
+      document.getElementById('payrollStatusLine').textContent = res && res.ok ? 'Saved to SalaryRecords sheet.' : (res && res.error) || 'Save failed.';
+    });
+
+    document.getElementById('btnDownloadCsv').addEventListener('click', () => {
+      if (!state.payrollRows.length) return;
+      const lines = ['Staff ID,Name,Days,Late,Open Shifts,Hours,Rate (UGX),Gross (UGX),Deduction (UGX),Net Pay (UGX)'];
+      state.payrollRows.forEach((p) => {
+        const gross = Math.round(p.hours * p.rate), ded = Math.max(0, Number(p.deduction) || 0), net = Math.max(0, gross - ded);
+        lines.push([p.staffId, '"' + p.name.replace(/"/g, '""') + '"', p.days, p.late, p.openShifts, p.hours.toFixed(2), p.rate, gross, ded, net].join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'payroll_report.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('overrideForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await callBackend('saveAttendanceOverride', {
+        licenseKey: state.licenseKey, sessionToken: state.session.token,
+        staffId: document.getElementById('ovrStaffSelect').value, date: document.getElementById('ovrDate').value,
+        time: document.getElementById('ovrTime').value, action: document.getElementById('ovrAction').value,
+        reason: document.getElementById('ovrReason').value.trim()
+      });
+      document.getElementById('overrideStatusLine').textContent = res && res.ok ? 'Override saved.' : (res && res.error) || 'Failed.';
+      if (res && res.ok) { document.getElementById('ovrReason').value = ''; await loadRegisterByLicense(); await refreshConsoleData(); }
+    });
+
+    document.getElementById('wodForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await callBackend('publishWordOfDay', { licenseKey: state.licenseKey, sessionToken: state.session.token, wordOfDay: document.getElementById('wodInput').value.trim() });
+      if (res && res.ok) { applyConfig(res.data.config, null); document.getElementById('wodStatusLine').textContent = 'Published to login screen.'; }
+    });
+
+    document.getElementById('createDashUserForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await callBackend('createDashboardUser', {
+        licenseKey: state.licenseKey, sessionToken: state.session.token,
+        userId: document.getElementById('newDashUserId').value.trim(), fullName: document.getElementById('newDashFullName').value.trim(),
+        role: document.getElementById('newDashRole').value, password: document.getElementById('newDashPass').value
+      });
+      document.getElementById('newDashPass').value = '';
+      if (res && res.ok) { document.getElementById('newDashUserId').value = ''; document.getElementById('newDashFullName').value = ''; document.getElementById('rightsStatusLine').textContent = 'Account created.'; await refreshConsoleData(); }
+    });
+
+    window.toggleDashUser = async function (userId) {
+      const res = await callBackend('toggleDashboardUser', { licenseKey: state.licenseKey, sessionToken: state.session.token, userId });
+      if (res && res.ok) await refreshConsoleData();
+    };
+
+    document.getElementById('itSettingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('itSettingsStatusLine');
+      const saveBtn = document.getElementById('btnSaveItSettings');
+      if (!state.session) { statusEl.textContent = 'Log in as IT first.'; return; }
+      saveBtn.disabled = true;
+      statusEl.textContent = 'Saving IT settings...';
+      try {
+        const res = await callBackend('saveAdminConfig', {
+          licenseKey: state.licenseKey, sessionToken: state.session.token,
+          config: {
+            ORG_NAME: (document.getElementById('itOrgName')?.value || '').trim(),
+            LATE_HOUR: Number(document.getElementById('itLateHour')?.value),
+            LATE_MINUTE: Number(document.getElementById('itLateMinute')?.value),
+            CAMERA_ENABLED: (document.getElementById('itCameraEnabled')?.value || 'true') === 'true',
+            SHOW_AUTH_METHOD: (document.getElementById('itShowAuthMethod')?.value || 'true') === 'true',
+            VOICE_ENABLED: (document.getElementById('itVoiceEnabled')?.value || 'true') === 'true',
+            VOICE_LOGIN_MSG: (document.getElementById('itVoiceLoginMsg')?.value || '').trim(),
+            VOICE_LOGOUT_MSG: (document.getElementById('itVoiceLogoutMsg')?.value || '').trim(),
+            LAN_ONLY_MODE: (document.getElementById('itLanOnlyMode')?.value || 'false') === 'true',
+            LAN_NETWORK_NAME: (document.getElementById('itLanNetworkName')?.value || '').trim(),
+            ALLOWED_LAN_SUBNETS: (document.getElementById('itAllowedSubnets')?.value || '').trim(),
+            KIOSK_DEVICE_KEY: (document.getElementById('itKioskDeviceKey')?.value || '').trim(),
+            BG_IMAGE_URL: (document.getElementById('itBgUrl')?.value || '').trim(),
+            WORD_OF_DAY: state.config.WORD_OF_DAY
+          }
+        });
+        if (res && res.ok) {
+          applyConfig(res.data.config, null);
+          statusEl.textContent = 'IT settings saved.';
+        } else {
+          statusEl.textContent = (res && res.error) || 'Failed to save IT settings.';
+        }
+      } catch (err) {
+        statusEl.textContent = 'Save error: ' + err.message;
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    async function runCleanup(mode) {
+      const res = await callBackend('cleanupDemoData', { licenseKey: state.licenseKey, sessionToken: state.session.token, mode });
+      document.getElementById('cleanupStatusLine').textContent = res && res.ok ? 'Cleanup complete (' + mode + ').' : (res && res.error) || 'Cleanup failed.';
+      if (res && res.ok) { await loadRegisterByLicense(); await refreshConsoleData(); }
+    }
+    document.getElementById('btnClearLogsOnly').addEventListener('click', () => runCleanup('LOGS_ONLY'));
+    document.getElementById('btnClearLogsAndStaff').addEventListener('click', () => runCleanup('LOGS_AND_DEMO_STAFF'));
+
+    (function boot() {
+      refreshKioskProvisionLabel();
+      document.getElementById('ovrDate').value = new Date().toISOString().slice(0, 10);
+      if (state.licenseKey) { document.getElementById('licenseKeyInput').value = state.licenseKey; loadRegisterByLicense(); }
+    })();
+  </script>
+</body>
+</html>
